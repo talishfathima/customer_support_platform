@@ -1,0 +1,20 @@
+Account Setup Guide
+ 
+This guide covers the process of setting up a new account, common setup errors, and how to assist customers who are having trouble completing account creation or initial configuration.
+ 
+To create a new account, a customer must provide a valid email address, choose a password meeting the platform's security requirements, and agree to the terms of service. After submitting this information, a verification email is sent to confirm the address is valid and belongs to the customer. The account remains in an unverified state until the customer clicks the verification link in this email. Certain features, including purchasing a subscription plan, are restricted until verification is complete.
+ 
+If a customer reports that they never received the verification email, the troubleshooting steps are similar to those used for password reset emails. First, confirm the email address was entered correctly during sign-up, since a typo in the email address is one of the most common reasons verification emails are never received. Next, ask the customer to check their spam or junk folder. If the email still cannot be found after several minutes, the verification email can be resent manually from the account settings page, or by an internal support tool if the customer has not yet completed initial verification.
+ 
+Some customers attempt to sign up using an email address that is already associated with an existing account. In this case, the system will display a message indicating that an account already exists for that email address, and the customer should be directed to use the password reset flow instead of attempting to create a new account.
+ 
+After successful verification, customers are guided through an initial setup process where they select their preferred language, provide basic profile information, and optionally choose a subscription plan. Customers who skip the subscription selection step are automatically placed on the free or standard tier and can upgrade at any time from their account settings.
+ 
+For enterprise customers, account setup typically involves an additional step where an account administrator invites team members via email. Invited team members receive a separate invitation email containing a link to join the organization's existing account rather than creating a new individual account. If an invited team member accidentally creates a separate individual account instead of accepting the invitation, this can result in confusion, since they will not have access to the organization's shared resources. In this situation, the individual account should be identified and merged or removed according to internal account merge procedures, and the customer should be guided to accept the original invitation instead.
+ 
+Occasionally, customers report being unable to complete setup because a required field, such as company name or billing address, will not save correctly. This is often caused by special characters in the input that are not supported by the form validation, such as certain punctuation marks or non-standard characters. Ask the customer to try removing any unusual characters and using standard letters, numbers, and basic punctuation only.
+ 
+Customers migrating from a competitor's platform sometimes ask about importing existing data during setup. Data import capabilities depend on the customer's subscription tier and the specific type of data being imported. Basic contact and profile information can typically be imported through a CSV upload feature. Larger or more complex migrations, such as full historical records, should be escalated to the onboarding team rather than handled through standard support channels.
+ 
+If a customer's account setup appears to be stuck in an incomplete state for an extended period, such as several days, without any clear error message, escalate the issue to the technical team with the account's email address and the approximate time the setup process began, so the underlying system state can be investigated directly.
+ 

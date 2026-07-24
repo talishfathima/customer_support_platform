@@ -1,0 +1,21 @@
+Connectivity Issues Troubleshooting Guide
+
+Customers frequently report problems connecting their device or application to our servers. This guide covers the most common causes of connectivity issues and the recommended steps to diagnose and resolve them.
+
+The first step in any connectivity troubleshooting conversation is to confirm whether the issue is isolated to one device or affecting multiple devices for the same customer. If only one device is affected, the problem is more likely related to that specific device's network settings, software version, or local network environment. If multiple devices are affected at once, this may indicate a broader issue, such as an outage on our end or a problem with the customer's home or office network as a whole.
+
+Ask the customer to confirm their internet connection is working by checking whether other websites or applications load normally on the same device and network. If other services also fail to load, the issue is likely with the customer's internet connection itself, and they should be directed to contact their internet service provider rather than our support team.
+
+If the internet connection appears to be working normally but our specific service still fails to connect, the next step is to check for a firewall or network restriction blocking the connection. This is especially common in corporate or school networks that restrict outbound connections to certain ports or domains. Ask the customer whether they are on a company or public network, since these environments often have stricter security policies than home networks.
+
+Another common cause of connectivity issues is an outdated application version. Older versions of our application may not be compatible with recent server-side updates. Ask the customer to check whether they have the latest version installed, and if not, direct them to update through their device's app store or our website's download page.
+
+DNS related issues can also cause intermittent connectivity problems. If a customer reports that the connection works sometimes but not consistently, ask them to try switching their DNS settings to a public DNS provider, or to restart their router, since a stale DNS cache is a common and easily fixed cause of intermittent failures.
+
+For customers using a VPN, note that some VPN configurations can interfere with our service's connection requirements. If a customer reports connectivity issues while connected to a VPN, ask them to temporarily disable the VPN and try again. If the connection succeeds without the VPN, the issue is very likely related to the VPN configuration rather than our platform.
+
+If none of the steps above resolve the issue, check our internal incident dashboard for any active or recent outages that may be affecting the customer's region or the specific service they are trying to use. If an active incident is found, inform the customer that the issue is already known and being worked on, and provide an estimated resolution time if one is available. Do not create a new duplicate ticket in this case; instead, link the customer's report to the existing incident record.
+
+If no active incident is found and the customer has already tried the steps above without success, collect the following information before escalating to the technical team: the device type and operating system version, the application version, the approximate time the issue began, any error messages displayed, and whether the issue is constant or intermittent. This information significantly speeds up diagnosis by the engineering team.
+
+Persistent connectivity issues that affect enterprise-tier customers should be treated as higher priority, since these customers often have service level agreements that guarantee a certain level of uptime and response time. When in doubt about priority level, escalate rather than delay.
