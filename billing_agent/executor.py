@@ -20,7 +20,7 @@ class BillingExecutor(AgentExecutor):
             amount = payload["amount"]
             reason = payload["reason"]
             customer_id = payload["customer_id"]
-            token = payload["token"]
+            token = payload.get("token", "")
         except (json.JSONDecodeError, KeyError) as e:
             logger.warning("Billing request failed validation: %s", e)
             await event_queue.enqueue_event(

@@ -3,6 +3,8 @@ from shared.auth.temp_users import get_user
 from shared.auth.jwt_handler import create_access_token
 from shared.schemas.auth_schemas import LoginRequest, TokenResponse
 from shared.logging_config import get_agent_logger
+import os
+import uvicorn
 
 app = FastAPI()
 logger = get_agent_logger("auth-service")
@@ -29,3 +31,12 @@ def login(credentials: LoginRequest):
     )
     logger.info("Login succeeded for user '%s'", credentials.username)
     return TokenResponse(access_token=token)
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "auth_service.main:app",
+        host="0.0.0.0",
+        port=int(os.getenv("AUTH_SERVICE_PORT", 8102)),
+        reload=True,
+    )

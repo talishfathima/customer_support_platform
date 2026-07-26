@@ -1,9 +1,8 @@
 import os
 import uvicorn
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from pydantic import BaseModel
 
-from shared.auth.jwt_handler import get_current_user
 from orchestrator.agent_registry import discover_agents
 from orchestrator.graph import build_graph
 
@@ -12,7 +11,14 @@ compiled_graph = None
 
 
 class ChatRequest(BaseModel):
+    customer_id: str
     message: str
+
+
+@app.get("/debug/registry")
+def debug_registry():
+    from orchestrator.agent_registry import AGENT_REGISTRY
+    return AGENT_REGISTRY
 
 
 @app.on_event("startup")
@@ -28,15 +34,12 @@ def health():
 
 
 @app.post("/chat")
-async def chat(request: ChatRequest, authorization: str = Depends(get_current_user), token: str = ""):
-    user = authorization
-    customer_id = user.get("customer_id")
-
-    config = {"configurable": {"thread_id": customer_id}}
+async def chat(request: ChatRequest):
+    config = {"configurable": {"thread_id": request.customer_id}}
     result = await compiled_graph.ainvoke(
         {
-            "customer_id": customer_id,
-            "token": token,
+            "customer_id": request.customer_id,
+            "token": "",
             "raw_message": request.message,
             "retry_count": 0,
         },
