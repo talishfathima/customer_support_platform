@@ -5,10 +5,12 @@ import uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import Optional
+from contextlib import asynccontextmanager
 
 from orchestrator.agent_registry import discover_agents
 from orchestrator.graph import build_graph
 from shared.conversation.history import save_message, get_history
+from shared.agent_registry.db import prune_stale_agents
 
 app = FastAPI(title="Orchestrator")
 compiled_graph = None
@@ -21,24 +23,32 @@ class ChatRequest(BaseModel):
     conversation_id: Optional[str] = None
 
 
-@app.get("/debug/registry")
-def debug_registry():
-    from orchestrator.agent_registry import AGENT_REGISTRY
-    return AGENT_REGISTRY
-
-
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global compiled_graph
-    await discover_agents()
+    discover_agents()
     compiled_graph = build_graph()
     asyncio.create_task(rediscovery_loop())
+    asyncio.create_task(prune_loop())
+    yield
 
 
 async def rediscovery_loop():
     while True:
         await asyncio.sleep(REDISCOVERY_INTERVAL)
-        await discover_agents()
+        discover_agents()
+
+
+async def prune_loop():
+    while True:
+        await asyncio.sleep(REDISCOVERY_INTERVAL)
+        prune_stale_agents()
+
+
+@app.get("/debug/registry")
+def debug_registry():
+    from orchestrator.agent_registry import AGENT_REGISTRY
+    return AGENT_REGISTRY
 
 
 @app.get("/health")

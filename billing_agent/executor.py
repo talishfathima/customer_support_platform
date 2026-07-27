@@ -5,6 +5,7 @@ from a2a.helpers import new_text_message
 
 from billing_agent.app.services.billing_service import process_refund_request
 from shared.logging_config import get_agent_logger
+from shared.agent_reflection import validate_billing_result
 
 logger = get_agent_logger("billing-agent")
 
@@ -24,7 +25,7 @@ class BillingExecutor(AgentExecutor):
         except (json.JSONDecodeError, KeyError) as e:
             logger.warning("Billing request failed validation: %s", e)
             await event_queue.enqueue_event(
-                new_text_message(f"Error: missing or invalid field ({e}). Expected JSON with record_id, amount, reason, customer_id, token.")
+                new_text_message(json.dumps({"valid": False, "error": f"Missing or invalid field: {e}"}))
             )
             return
 
@@ -36,8 +37,12 @@ class BillingExecutor(AgentExecutor):
             token=token,
         )
 
-        logger.info("Billing request completed for customer %s", customer_id)
-        await event_queue.enqueue_event(new_text_message(json.dumps(result)))
+        reflection = validate_billing_result(result)
+
+        logger.info("Billing request completed for customer %s, valid=%s",
+                     customer_id, reflection["valid"])
+
+        await event_queue.enqueue_event(new_text_message(json.dumps(reflection)))
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         raise Exception("cancel not supported")

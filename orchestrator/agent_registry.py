@@ -1,33 +1,16 @@
-import os
-import httpx
-import asyncio
-
-REGISTRY_URL = os.getenv("AGENT_REGISTRY_URL", "http://localhost:8200")
+from shared.agent_registry.db import get_active_agents, prune_stale_agents
 
 AGENT_REGISTRY = {}
 
 
-async def discover_agents(retries: int = 3, delay: float = 2.0):
-    """Fetches all registered agents from the registry service and builds the local cache."""
-    for attempt in range(1, retries + 1):
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(f"{REGISTRY_URL}/agents", timeout=5)
-                response.raise_for_status()
-                data = response.json()
-                agents = data.get("agents", {})
-                AGENT_REGISTRY.clear()
-                for name, info in agents.items():
-                    AGENT_REGISTRY[name] = {
-                        "url": info["url"],
-                        "description": info.get("description", ""),
-                        "skills": info.get("skills", []),
-                    }
-                return AGENT_REGISTRY
-        except Exception as e:
-            print(f"[Attempt {attempt}/{retries}] Could not reach registry at {REGISTRY_URL}: {e}")
-            if attempt < retries:
-                await asyncio.sleep(delay)
+def discover_agents():
+    """Fetches all active agents from the database and builds the local cache."""
+    try:
+        agents = get_active_agents()
+        AGENT_REGISTRY.clear()
+        AGENT_REGISTRY.update(agents)
+    except Exception as e:
+        print(f"[ERROR] Could not discover agents from database: {e}")
     return AGENT_REGISTRY
 
 

@@ -1,8 +1,8 @@
 import os
 import asyncio
-import httpx
 import uvicorn
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
 from a2a.server.routes import (
     add_a2a_routes_to_fastapi,
@@ -15,11 +15,11 @@ from a2a.server.tasks import InMemoryTaskStore
 from customer_profile_agent.agent_card import AGENT_CARD
 from customer_profile_agent.executor import CustomerProfileExecutor
 from shared.logging_config import get_agent_logger
+from shared.agent_registry import db as registry_db
 
 app = FastAPI(title="Customer Profile Agent - A2A")
 logger = get_agent_logger("customer-profile-agent")
 
-REGISTRY_URL = os.getenv("AGENT_REGISTRY_URL", "http://localhost:8200")
 AGENT_URL = os.getenv("PROFILE_AGENT_URL", "http://localhost:8101")
 HEARTBEAT_INTERVAL = 30
 
@@ -36,24 +36,23 @@ add_a2a_routes_to_fastapi(
 )
 
 
-async def register_with_registry():
-    payload = {
-        "name": AGENT_CARD.name,
-        "url": AGENT_URL,
-        "description": AGENT_CARD.description,
-        "skills": [{"id": s.id, "description": s.description} for s in AGENT_CARD.skills],
-    }
+def register_with_db():
+    skills = [{"id": s.id, "description": s.description} for s in AGENT_CARD.skills]
     for attempt in range(1, 4):
         try:
-            async with httpx.AsyncClient() as client:
-                resp = await client.post(f"{REGISTRY_URL}/register", json=payload, timeout=5)
-                resp.raise_for_status()
-                logger.info("Registered with agent registry")
-                return
+            registry_db.register_agent(
+                name=AGENT_CARD.name,
+                url=AGENT_URL,
+                description=AGENT_CARD.description,
+                skills=skills,
+            )
+            logger.info("Registered with agent registry (database)")
+            return
         except Exception as e:
-            logger.warning(f"[Attempt {attempt}/3] Could not register with registry: {e}")
+            logger.warning(f"[Attempt {attempt}/3] Could not register: {e}")
             if attempt < 3:
-                await asyncio.sleep(2)
+                import time
+                time.sleep(2)
     logger.error("Failed to register with agent registry after 3 attempts")
 
 
@@ -61,24 +60,19 @@ async def heartbeat_loop():
     while True:
         await asyncio.sleep(HEARTBEAT_INTERVAL)
         try:
-            async with httpx.AsyncClient() as client:
-                await client.post(f"{REGISTRY_URL}/heartbeat/{AGENT_CARD.name}", timeout=5)
+            registry_db.heartbeat_agent(AGENT_CARD.name)
         except Exception:
             pass
 
 
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     logger.info("Customer profile agent is now active")
-    await register_with_registry()
+    register_with_db()
     asyncio.create_task(heartbeat_loop())
-
-
-@app.on_event("shutdown")
-async def shutdown():
+    yield
     try:
-        async with httpx.AsyncClient() as client:
-            await client.delete(f"{REGISTRY_URL}/agents/{AGENT_CARD.name}", timeout=5)
+        registry_db.deregister_agent(AGENT_CARD.name)
     except Exception:
         pass
 

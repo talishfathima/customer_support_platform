@@ -5,6 +5,7 @@ from a2a.helpers import new_text_message
 
 from customer_profile_agent.app.services.profile_service import get_customer_profile
 from shared.logging_config import get_agent_logger
+from shared.agent_reflection import validate_profile
 
 logger = get_agent_logger("customer-profile-agent")
 
@@ -20,20 +21,18 @@ class CustomerProfileExecutor(AgentExecutor):
         except (json.JSONDecodeError, KeyError) as e:
             logger.warning("Customer profile request failed validation: %s", e)
             await event_queue.enqueue_event(
-                new_text_message('Error: expected JSON input like {"customer_id": "<uuid>"}')
+                new_text_message(json.dumps({"valid": False, "error": f"Missing or invalid field: {e}"}))
             )
             return
 
         logger.info("Loading profile for customer %s", customer_id)
         profile = get_customer_profile(customer_id)
 
-        if profile is None:
-            logger.info("Customer profile not found for %s", customer_id)
-            await event_queue.enqueue_event(new_text_message("Customer not found."))
-            return
+        reflection = validate_profile(profile, customer_id)
 
-        logger.info("Customer profile found for %s", customer_id)
-        await event_queue.enqueue_event(new_text_message(json.dumps(profile)))
+        logger.info("Customer profile result for %s, valid=%s", customer_id, reflection["valid"])
+
+        await event_queue.enqueue_event(new_text_message(json.dumps(reflection)))
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         raise Exception("cancel not supported")

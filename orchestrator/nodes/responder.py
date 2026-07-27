@@ -16,8 +16,19 @@ def format_history(history):
     return "\n".join(lines)
 
 
+def unwrap_results(agent_results):
+    unwrapped = {}
+    for name, result in agent_results.items():
+        if isinstance(result, dict) and "data" in result:
+            unwrapped[name] = result["data"]
+        else:
+            unwrapped[name] = result
+    return unwrapped
+
+
 async def generate_final_response(state: dict) -> dict:
     history_text = format_history(state.get("history", []))
+    clean_results = unwrap_results(state.get("agent_results", {}))
 
     history_section = ""
     if history_text:
@@ -25,7 +36,7 @@ async def generate_final_response(state: dict) -> dict:
 
     prompt = f"""Customer asked: "{state['raw_message']}"
 
-Information gathered from specialist agents: {state.get('agent_results', {})}
+Information gathered from specialist agents: {clean_results}
 {history_section}
 Write a clear, helpful final answer to the customer using this information.
 If the customer is following up on a previous topic, acknowledge the context."""
