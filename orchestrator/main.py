@@ -1,18 +1,24 @@
 import os
+import uuid
+import asyncio
 import uvicorn
 from fastapi import FastAPI
 from pydantic import BaseModel
+from typing import Optional
 
 from orchestrator.agent_registry import discover_agents
 from orchestrator.graph import build_graph
+from shared.conversation.history import save_message, get_history
 
 app = FastAPI(title="Orchestrator")
 compiled_graph = None
+REDISCOVERY_INTERVAL = 30
 
 
 class ChatRequest(BaseModel):
     customer_id: str
     message: str
+    conversation_id: Optional[str] = None
 
 
 @app.get("/debug/registry")
@@ -26,6 +32,13 @@ async def startup():
     global compiled_graph
     await discover_agents()
     compiled_graph = build_graph()
+    asyncio.create_task(rediscovery_loop())
+
+
+async def rediscovery_loop():
+    while True:
+        await asyncio.sleep(REDISCOVERY_INTERVAL)
+        await discover_agents()
 
 
 @app.get("/health")
@@ -35,18 +48,44 @@ def health():
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
-    config = {"configurable": {"thread_id": request.customer_id}}
+    if request.conversation_id:
+        try:
+            uuid.UUID(request.conversation_id)
+        except ValueError:
+            request.conversation_id = None
+
+    conversation_id = request.conversation_id or str(uuid.uuid4())
+
+    save_message(conversation_id, request.customer_id, "user", request.message)
+
+    history = get_history(conversation_id)
+
+    config = {"configurable": {"thread_id": conversation_id}}
     result = await compiled_graph.ainvoke(
         {
             "customer_id": request.customer_id,
+            "conversation_id": conversation_id,
             "token": "",
             "raw_message": request.message,
             "retry_count": 0,
+            "history": history,
         },
         config=config,
     )
 
-    return {"response": result["final_response"], "plan_used": result["plan"]}
+    save_message(
+        conversation_id,
+        request.customer_id,
+        "assistant",
+        result["final_response"],
+        agent_results=result.get("agent_results"),
+    )
+
+    return {
+        "response": result["final_response"],
+        "plan_used": result["plan"],
+        "conversation_id": conversation_id,
+    }
 
 
 if __name__ == "__main__":

@@ -1,9 +1,10 @@
+import os
 import json
 from a2a.client import create_client
 from a2a.types import SendMessageRequest, Message, Role
 from a2a.helpers import new_text_message
 
-PROFILE_AGENT_URL = "http://localhost:8101"
+PROFILE_AGENT_URL = os.getenv("PROFILE_AGENT_URL", "http://localhost:8101")
 
 
 async def get_customer_tier(customer_id: str, token: str) -> str:

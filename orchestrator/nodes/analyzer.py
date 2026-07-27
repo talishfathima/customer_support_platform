@@ -8,14 +8,29 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 
+def format_history(history):
+    if not history:
+        return ""
+    lines = []
+    for msg in history:
+        role = "Customer" if msg["role"] == "user" else "Assistant"
+        lines.append(f"- {role}: {msg['content']}")
+    return "\n".join(lines)
+
+
 async def analyze_and_plan(state: dict) -> dict:
     registry_summary = get_registry_summary()
+    history_text = format_history(state.get("history", []))
+
+    history_section = ""
+    if history_text:
+        history_section = f"\nPrevious conversation:\n{history_text}\n"
 
     prompt = f"""You are an orchestrator deciding which specialist agents should
 handle a customer request. Available agents:
 
 {registry_summary}
-
+{history_section}
 Customer message: "{state['raw_message']}"
 
 Respond with ONLY a JSON array of agent names that should be called,

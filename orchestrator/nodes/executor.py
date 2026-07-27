@@ -9,14 +9,15 @@ from orchestrator.agent_registry import AGENT_REGISTRY
 async def call_agent(agent_name: str, payload: dict) -> dict:
     agent_info = AGENT_REGISTRY.get(agent_name)
     if not agent_info:
-        return {"error": f"Unknown agent: {agent_name}. It may not have been discovered at startup."}
+        return {"error": f"Unknown agent: {agent_name}"}
 
     try:
-        client = await create_client(agent_info["url"], timeout=10)
+        client = await create_client(agent_info["url"])
         message = new_text_message(json.dumps(payload), role=Role.ROLE_USER)
         request = SendMessageRequest(message=message)
 
         async for response in client.send_message(request):
+            print(f"[DEBUG] Response from {agent_name}: {response}")
             if response.message and response.message.parts:
                 text = response.message.parts[0].text
                 try:
@@ -25,6 +26,7 @@ async def call_agent(agent_name: str, payload: dict) -> dict:
                     return {"text": text}
         return {"error": "no response"}
     except Exception as e:
+        print(f"[DEBUG] Exception calling {agent_name}: {e}")
         return {"error": f"Failed to call {agent_name}: {e}"}
 
 

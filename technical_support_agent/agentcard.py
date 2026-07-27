@@ -1,3 +1,4 @@
+import os
 from a2a.types import AgentCard, AgentSkill, AgentCapabilities, AgentInterface
 
 skill = AgentSkill(
@@ -20,7 +21,7 @@ AGENT_CARD = AgentCard(
         AgentInterface(
             protocol_binding="JSONRPC",
             protocol_version="1.0",
-            url="http://localhost:8103/",
+            url=os.getenv("TECH_SUPPORT_AGENT_URL", "http://localhost:8103") + "/",
         )
     ],
 )

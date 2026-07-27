@@ -5,6 +5,7 @@ from typing_extensions import Annotated
 
 class OrchestratorState(TypedDict):
     customer_id: str
+    conversation_id: str
     token: str
     raw_message: str
     plan: list[str]              # which agent(s) to call, decided dynamically
@@ -14,4 +15,4 @@ class OrchestratorState(TypedDict):
     reflection_feedback: str
     retry_count: int
     final_response: str
-    history: Annotated[list, add_messages]   # stateful conversation memory
+    history: list[dict]          # conversation history loaded from DB
