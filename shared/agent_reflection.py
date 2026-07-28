@@ -49,7 +49,15 @@ def validate_rag_answer(answer, chunks, max_distance=1.5):
 
 def validate_profile(profile, customer_id):
     if profile is None:
-        return make_invalid(f"Customer not found: {customer_id}")
+        return make_valid({
+            "customer_id": customer_id,
+            "name": "Unknown Customer",
+            "email": None,
+            "phone": None,
+            "tier": "unknown",
+            "preferred_language": "en",
+            "note": "Customer not found in database. Treating as new customer."
+        })
     return make_valid(profile)
 
 

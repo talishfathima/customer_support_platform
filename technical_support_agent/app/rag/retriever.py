@@ -1,13 +1,21 @@
-from sentence_transformers import SentenceTransformer
-from shared.database.session import get_connection
 import os
 os.environ["HF_HUB_OFFLINE"] = "1"
 
 from sentence_transformers import SentenceTransformer
+from shared.database.session import get_connection
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
+_model = None
+
+
+def _get_model():
+    global _model
+    if _model is None:
+        _model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _model
+
 
 def retrieve_chunks(question: str, top_k: int = 4):
+    model = _get_model()
     query_embedding = model.encode(question).tolist()
 
     conn = get_connection()

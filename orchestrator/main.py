@@ -32,6 +32,8 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(prune_loop())
     yield
 
+app.router.lifespan_context = lifespan
+
 
 async def rediscovery_loop():
     while True:
