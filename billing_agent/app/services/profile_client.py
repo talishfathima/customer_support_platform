@@ -18,7 +18,7 @@ async def get_customer_tier(customer_id: str, token: str) -> str:
     async for response in client.send_message(request):
         if response.message and response.message.parts:
             result_text = response.message.parts[0].text
-            profile = json.loads(result_text)
-            return profile["tier"]
+            result = json.loads(result_text)
+            return result["data"]["tier"]
 
     raise RuntimeError("No response received from Customer Profile Agent")

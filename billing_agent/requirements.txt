@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+a2a-sdk
+langchain
+langchain-openai
+openai
+python-dotenv
+pydantic
+sqlalchemy
+psycopg2-binary

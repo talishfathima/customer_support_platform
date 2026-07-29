@@ -6,17 +6,26 @@ from orchestrator.nodes.analyzer import analyze_and_plan
 from orchestrator.nodes.executor import execute_agents
 from orchestrator.nodes.reflection import reflect
 from orchestrator.nodes.responder import generate_final_response
+from orchestrator.nodes.cannot_handle import cannot_handle
+from orchestrator.nodes.default_answer import default_answer
 
 MAX_RETRIES = 2
 
 
+def route_after_analyze(state: dict) -> str:
+    category = state.get("category", "")
+    if category == "other":
+        return "default_answer"
+    if state.get("plan"):
+        return "execute"
+    return "cannot_handle"
+
+
 def route_after_reflection(state: dict) -> str:
-    """Conditional routing: loop back to re-plan if reflection fails,
-    otherwise move on to the final response."""
     if state.get("reflection_passed", True):
         return "respond"
     if state.get("retry_count", 0) >= MAX_RETRIES:
-        return "respond"  # stop looping even if imperfect, avoid infinite retries
+        return "respond"
     return "analyze"
 
 
@@ -27,9 +36,21 @@ def build_graph():
     graph.add_node("execute", execute_agents)
     graph.add_node("reflect", reflect)
     graph.add_node("respond", generate_final_response)
+    graph.add_node("cannot_handle", cannot_handle)
+    graph.add_node("default_answer", default_answer)
 
     graph.set_entry_point("analyze")
-    graph.add_edge("analyze", "execute")
+    graph.add_conditional_edges(
+        "analyze",
+        route_after_analyze,
+        {
+            "execute": "execute",
+            "cannot_handle": "cannot_handle",
+            "default_answer": "default_answer",
+        },
+    )
+    graph.add_edge("cannot_handle", END)
+    graph.add_edge("default_answer", END)
     graph.add_edge("execute", "reflect")
     graph.add_conditional_edges(
         "reflect",

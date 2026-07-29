@@ -16,3 +16,4 @@ class OrchestratorState(TypedDict):
     retry_count: int
     final_response: str
     history: list[dict]          # conversation history loaded from DB
+    category: str                # intent category from analyzer

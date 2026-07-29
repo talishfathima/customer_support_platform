@@ -1,0 +1,10 @@
+a2a-sdk == 1.1.2
+fastapi == 0.140.13
+uvicorn == 0.51.0
+pydantic == 2.13.4
+langgraph == 1.2.9
+langgraph-checkpoint == 4.1.1
+groq == 0.12.0
+typing_extensions == 4.16.0
+psycopg2-binary == 2.9.12
+python-dotenv == 1.2.2

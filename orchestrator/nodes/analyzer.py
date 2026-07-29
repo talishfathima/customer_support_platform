@@ -2,40 +2,46 @@ import os
 import json
 from groq import Groq
 from dotenv import load_dotenv
-from orchestrator.agent_registry import get_registry_summary
+from orchestrator.agent_registry import get_registry_summary, AGENT_REGISTRY
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+
+CATEGORY_TO_AGENT = {
+    "billing": "Billing Agent",
+    "technical": "Technical Support Agent",
+    "profile": "Customer Profile Agent",
+}
 
 
 def format_history(history):
     if not history:
         return ""
     lines = []
-    for msg in history:
+    for msg in history[-4:]:
         role = "Customer" if msg["role"] == "user" else "Assistant"
-        lines.append(f"- {role}: {msg['content']}")
+        content = msg["content"][:200]
+        lines.append(f"- {role}: {content}")
     return "\n".join(lines)
 
 
 async def analyze_and_plan(state: dict) -> dict:
-    registry_summary = get_registry_summary()
     history_text = format_history(state.get("history", []))
 
     history_section = ""
     if history_text:
-        history_section = f"\nPrevious conversation:\n{history_text}\n"
+        history_section = f"\nRecent conversation:\n{history_text}\n"
 
-    prompt = f"""You are an orchestrator deciding which specialist agents should
-handle a customer request. Available agents:
-
-{registry_summary}
+    prompt = f"""Classify this customer support request into exactly ONE category:
+- "billing" — payments, refunds, invoices, charges, receipts, subscription costs
+- "technical" — login problems, errors, bugs, crashes, troubleshooting, how-to questions, system issues
+- "profile" — account details, personal information, contact info, preferences, customer data
+- "other" — anything else not covered above
 {history_section}
 Customer message: "{state['raw_message']}"
 
-Respond with ONLY a JSON array of agent names that should be called,
-e.g. ["Billing Agent"] or ["Customer Profile Agent", "Billing Agent"].
-Pick only the agents genuinely needed. If none apply, return []."""
+Respond with ONLY the single category word in lowercase."""
 
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
@@ -43,10 +49,13 @@ Pick only the agents genuinely needed. If none apply, return []."""
         temperature=0,
     )
 
-    raw = response.choices[0].message.content.strip()
-    try:
-        plan = json.loads(raw)
-    except json.JSONDecodeError:
-        plan = []
+    category = response.choices[0].message.content.strip().lower()
 
-    return {"plan": plan}
+    if category not in CATEGORY_TO_AGENT:
+        return {"plan": [""], "category": category}
+
+    required_agent = CATEGORY_TO_AGENT[category]
+    if required_agent in AGENT_REGISTRY:
+        return {"plan": [required_agent], "category": category}
+    else:
+        return {"plan": [], "category": category}

@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Support Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..600,50&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Design tokens
+   ============================================================ */
+:root {
+  --bg: #FBF6F3;
+  --panel: #FFFFFF;
+  --pink: #F3D6DC;
+  --pink-deep: #E2A8B4;
+  --pink-ink: #8C5A63;
+  --green: #C7DAC7;
+  --green-deep: #7FA087;
+  --green-ink: #3F5A46;
+  --ink: #33362F;
+  --ink-soft: #85897C;
+  --line: #EAE1DD;
+
+  --radius-sm: 9px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+
+  --shadow: 0 1px 2px rgba(51,54,47,0.04), 0 8px 24px -12px rgba(51,54,47,0.10);
+
+  --font-display: 'Fraunces', serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+/* ============================================================
+   Reset / base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 50% at 0% 0%, rgba(243,214,220,0.35) 0%, transparent 100%),
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgba(199,218,199,0.30) 0%, transparent 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   Gate (entry modal)
+   ============================================================ */
+#gate {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 50% at 0% 0%, rgba(243,214,220,0.35) 0%, transparent 100%),
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgba(199,218,199,0.30) 0%, transparent 100%);
+}
+
+#gate.hidden { display: none; }
+
+.gate-card {
+  background: var(--panel);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 40px 36px 32px;
+  width: 380px;
+  max-width: 92vw;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+
+.gate-petal {
+  width: 22px; height: 22px;
+  background: var(--green-deep);
+  border-radius: 50% 0 50% 50%;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.gate-card h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.gate-card p {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.gate-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.gate-input:focus { border-color: var(--green-deep); }
+
+.gate-input::placeholder { color: var(--ink-soft); }
+
+.gate-error {
+  font-size: 12px;
+  color: var(--pink-deep);
+  min-height: 18px;
+  margin-top: 6px;
+  text-align: left;
+  visibility: hidden;
+}
+
+.gate-error.visible { visibility: visible; }
+
+.gate-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--green-deep);
+  color: white;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.gate-btn:hover { background: #6e8f76; }
+.gate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ============================================================
+   App shell (hidden until gate resolves)
+   ============================================================ */
+#app {
+  display: flex; height: 100vh;
+  visibility: hidden;
+}
+
+#app.visible { visibility: visible; }
+
+/* ============================================================
+   Sidebar (296px fixed)
+   ============================================================ */
+.sidebar {
+  width: 296px;
+  min-width: 296px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  padding: 28px 22px;
+  overflow-y: auto;
+}
+
+.sidebar-petal {
+  width: 20px; height: 20px;
+  background: var(--green-deep);
+  border-radius: 50% 0 50% 50%;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+/* identity chip */
+.identity-chip {
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.identity-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.identity-hint {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* roster */
+.roster-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 12px;
+}
+
+.roster-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+.roster-item {
+  display: flex; align-items: flex-start; gap: 10px;
+}
+
+.roster-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.roster-dot.online { background: var(--green-deep); }
+.roster-dot.offline { background: var(--pink-deep); }
+
+.roster-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.roster-desc {
+  font-size: 11px;
+  color: var(--ink-soft);
+  line-height: 1.4;
+  margin-top: 1px;
+}
+
+.roster-error {
+  font-size: 12px;
+  color: var(--pink-deep);
+  line-height: 1.5;
+}
+
+/* sidebar footer */
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  line-height: 1.5;
+}
+
+/* ============================================================
+   Main area
+   ============================================================ */
+.main {
+  flex: 1;
+  display: flex; flex-direction: column;
+  min-width: 0;
+}
+
+/* Topbar */
+.topbar {
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.topbar-greeting {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ink);
+}
+
+.topbar-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* Thread */
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 28px;
+  display: flex; flex-direction: column;
+  gap: 14px;
+}
+
+.thread-empty {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 0 28px;
+}
+
+.thread-empty-head {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.thread-empty-sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+  max-width: 340px;
+  line-height: 1.6;
+}
+
+/* Messages */
+.message {
+  max-width: 72%;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  line-height: 1.6;
+  font-size: 14px;
+  position: relative;
+  word-wrap: break-word;
+}
+
+.message.person {
+  align-self: flex-end;
+  background: var(--pink);
+  color: var(--pink-ink);
+  border-bottom-right-radius: 6px;
+}
+
+.message.agent {
+  align-self: flex-start;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+}
+
+/* Petal trail (specialist tags) */
+.petal-trail {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 10px;
+}
+
+.petal-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.petal-tag .leaf {
+  width: 10px; height: 10px;
+  border-radius: 50% 0 50% 50%;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+.petal-tag.green { background: var(--green); color: var(--green-ink); }
+.petal-tag.green .leaf { background: var(--green-deep); }
+.petal-tag.pink { background: var(--pink); color: var(--pink-ink); }
+.petal-tag.pink .leaf { background: var(--pink-deep); }
+
+/* Stage tracker (thinking state) */
+.stage-tracker {
+  align-self: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  border-bottom-left-radius: 6px;
+  padding: 14px 18px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 200px;
+}
+
+.stage-row {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.stage-row.active { color: var(--ink); }
+
+.stage-leaf {
+  width: 12px; height: 12px;
+  border-radius: 50% 0 50% 50%;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  background: var(--line);
+  transition: background 0.3s;
+}
+
+.stage-row.active .stage-leaf {
+  background: var(--green-deep);
+  animation: stage-pulse 1.1s ease-in-out infinite;
+}
+
+.stage-row.done .stage-leaf {
+  background: var(--green-deep);
+  animation: none;
+}
+
+.stage-row.done { color: var(--green-ink); }
+
+@keyframes stage-pulse {
+  0%, 100% { transform: rotate(45deg) scale(1); opacity: 1; }
+  50% { transform: rotate(45deg) scale(1.25); opacity: 0.7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-row.active .stage-leaf { animation: none; }
+}
+
+/* typing indicator dots */
+.typing-dots { display: inline-flex; gap: 3px; margin-left: 4px; }
+.typing-dots span {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  animation: dot-bounce 1.2s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span { animation: none; opacity: 0.6; }
+}
+
+/* ============================================================
+   Composer
+   ============================================================ */
+.composer {
+  padding: 14px 28px 18px;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+
+.composer-inner {
+  display: flex; align-items: flex-end; gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 6px 6px 6px 16px;
+  box-shadow: var(--shadow);
+}
+
+.composer-inner textarea {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  resize: none;
+  outline: none;
+  padding: 6px 0;
+  max-height: 120px;
+  line-height: 1.5;
+}
+
+.composer-inner textarea::placeholder { color: var(--ink-soft); }
+
+.send-btn {
+  width: 36px; height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--green-deep);
+  color: white;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+
+.send-btn:hover { background: #6e8f76; }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.send-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+.composer-hint {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+  padding-left: 4px;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 820px) {
+  .sidebar { display: none; }
+  .topbar { padding: 14px 18px; }
+  .thread { padding: 14px 18px; }
+  .composer { padding: 10px 18px 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     Name gate
+     ============================================================ -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-petal" style="margin-bottom:20px"></div>
+    <h2>What's your name?</h2>
+    <p>We'll look you up to connect you with the right support team.</p>
+    <input type="text" class="gate-input" id="nameInput"
+           placeholder="e.g. Sarah Smith" autocomplete="name" autofocus>
+    <div class="gate-error" id="gateError">We couldn't find that name. Check the spelling and try again.</div>
+    <button class="gate-btn" id="gateBtn" disabled>Continue</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     App shell
+     ============================================================ -->
+<div id="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-petal" style="margin-bottom:28px"></div>
+
+    <div class="identity-chip">
+      <div class="identity-name" id="identityName"></div>
+      <div class="identity-hint">Customer ID · active</div>
+    </div>
+
+    <div class="roster-label">Specialists</div>
+    <ul class="roster-list" id="rosterList"></ul>
+
+    <div class="sidebar-footer">
+      Multi-agent customer support platform.
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-greeting" id="greeting">How can we help today?</div>
+      <div class="topbar-sub" id="greetingSub">We'll consult the right specialists for you.</div>
+    </div>
+
+    <!-- Thread -->
+    <div class="thread" id="thread">
+      <div class="thread-empty" id="emptyState">
+        <div class="thread-empty-head">Go ahead, we're listening.</div>
+        <div class="thread-empty-sub">
+          Type your question below and we'll route it to the right specialist team.
+        </div>
+      </div>
+    </div>
+
+    <!-- Composer -->
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="msgInput" rows="1" placeholder="Type your question…"></textarea>
+        <button class="send-btn" id="sendBtn" disabled aria-label="Send">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <div class="composer-hint">Enter sends · Shift+Enter for new line</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============================================================
+// Configuration
+// ============================================================
+const ORCHESTRATOR = 'http://localhost:8001';
+
+const AGENT_STYLES = {
+  'Customer Profile Agent': 'pink',
+  'Billing Agent':           'pink',
+  'Technical Support Agent': 'green',
+};
+
+// ============================================================
+// State
+// ============================================================
+let currentName = '';
+let currentCustomerId = '';
+let conversationId = null;
+let isSending = false;
+
+// ============================================================
+// DOM refs
+// ============================================================
+const gate = document.getElementById('gate');
+const gateInput = document.getElementById('nameInput');
+const gateError = document.getElementById('gateError');
+const gateBtn = document.getElementById('gateBtn');
+const app = document.getElementById('app');
+const identityName = document.getElementById('identityName');
+const greeting = document.getElementById('greeting');
+const greetingSub = document.getElementById('greetingSub');
+const rosterList = document.getElementById('rosterList');
+const thread = document.getElementById('thread');
+const emptyState = document.getElementById('emptyState');
+const msgInput = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+
+// ============================================================
+// Utilities
+// ============================================================
+function $(sel, parent) { return (parent || document).querySelector(sel); }
+
+function $$(sel, parent) { return Array.from((parent || document).querySelectorAll(sel)); }
+
+function escHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function scrollThread() {
+  thread.scrollTop = thread.scrollHeight;
+}
+
+// ============================================================
+// Sidebar roster (live from orchestrator)
+// ============================================================
+async function loadRoster() {
+  rosterList.innerHTML = '<li class="roster-error">Loading specialists…</li>';
+  try {
+    const res = await fetch(`${ORCHESTRATOR}/debug/registry`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const entries = Object.entries(data);
+    if (entries.length === 0) {
+      rosterList.innerHTML = '<li class="roster-error">No specialists registered.</li>';
+      return;
+    }
+    rosterList.innerHTML = '';
+    for (const [name, info] of entries) {
+      const li = document.createElement('li');
+      li.className = 'roster-item';
+      const online = info.url ? 'online' : 'offline';
+      const desc = info.description || '';
+      li.innerHTML = `
+        <span class="roster-dot ${online}"></span>
+        <div>
+          <div class="roster-name">${escHtml(name)}</div>
+          <div class="roster-desc">${escHtml(desc)}</div>
+        </div>
+      `;
+      rosterList.appendChild(li);
+    }
+  } catch (err) {
+    rosterList.innerHTML = `<li class="roster-error">Can't reach the orchestrator at ${ORCHESTRATOR}.</li>`;
+  }
+}
+
+// ============================================================
+// Gate: name resolution
+// ============================================================
+gateInput.addEventListener('input', () => {
+  gateBtn.disabled = gateInput.value.trim().length === 0;
+  gateError.classList.remove('visible');
+});
+
+gateInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !gateBtn.disabled) { e.preventDefault(); gateBtn.click(); }
+});
+
+gateBtn.addEventListener('click', async () => {
+  const name = gateInput.value.trim();
+  if (!name) return;
+  gateBtn.disabled = true;
+  gateBtn.textContent = 'Looking up…';
+  gateError.classList.remove('visible');
+
+  try {
+    const res = await fetch(`${ORCHESTRATOR}/lookup?name=${encodeURIComponent(name)}`);
+    if (!res.ok) {
+      gateError.classList.add('visible');
+      gateBtn.disabled = false;
+      gateBtn.textContent = 'Continue';
+      return;
+    }
+    const data = await res.json();
+    currentName = data.name;
+    currentCustomerId = data.customer_id;
+
+    // reveal app
+    identityName.textContent = currentName;
+    greeting.textContent = `Welcome, ${currentName}`;
+    app.classList.add('visible');
+    gate.classList.add('hidden');
+
+    // load roster, focus input
+    loadRoster();
+    msgInput.focus();
+  } catch (err) {
+    gateError.textContent = 'Could not reach the server. Check your connection and try again.';
+    gateError.classList.add('visible');
+    gateBtn.disabled = false;
+    gateBtn.textContent = 'Continue';
+  }
+});
+
+// ============================================================
+// Thread: append message
+// ============================================================
+function appendPersonMessage(text) {
+  emptyState.style.display = 'none';
+  const div = document.createElement('div');
+  div.className = 'message person';
+  div.textContent = text;
+  thread.appendChild(div);
+  scrollThread();
+}
+
+function appendAgentMessage(text, plan) {
+  emptyState.style.display = 'none';
+  const div = document.createElement('div');
+  div.className = 'message agent';
+  div.textContent = text;
+
+  if (plan && plan.length > 0) {
+    const trail = document.createElement('div');
+    trail.className = 'petal-trail';
+    for (const agent of plan) {
+      const tag = document.createElement('span');
+      const style = AGENT_STYLES[agent] || 'green';
+      tag.className = `petal-tag ${style}`;
+      if (agent) {
+        tag.innerHTML = `<span class="leaf"></span>${escHtml(agent)}`;
+      } else {
+        tag.innerHTML = `<span class="leaf"></span>`;
+        tag.style.padding = '3px 7px';
+      }
+      trail.appendChild(tag);
+    }
+    div.appendChild(trail);
+  }
+
+  thread.appendChild(div);
+  scrollThread();
+}
+
+function removeStageTracker() {
+  const st = $('.stage-tracker');
+  if (st) st.remove();
+}
+
+function addStageTracker() {
+  removeStageTracker(); // ensure only one
+  const div = document.createElement('div');
+  div.className = 'stage-tracker';
+  div.innerHTML = `
+    <div class="stage-row active" data-stage="0">
+      <span class="stage-leaf"></span> Understanding
+    </div>
+    <div class="stage-row" data-stage="1">
+      <span class="stage-leaf"></span> Consulting
+    </div>
+    <div class="stage-row" data-stage="2">
+      <span class="stage-leaf"></span> Reflecting
+    </div>
+  `;
+  thread.appendChild(div);
+  scrollThread();
+}
+
+function advanceStage(n) {
+  const rows = $$('.stage-row');
+  rows.forEach((r, i) => {
+    r.classList.remove('active', 'done');
+    if (i < n) r.classList.add('done');
+    else if (i === n) r.classList.add('active');
+  });
+}
+
+// ============================================================
+// Composer
+// ============================================================
+msgInput.addEventListener('input', () => {
+  sendBtn.disabled = msgInput.value.trim().length === 0 || isSending;
+  // auto-grow
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+});
+
+msgInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) sendBtn.click();
+  }
+});
+
+sendBtn.addEventListener('click', async () => {
+  if (isSending) return;
+  const text = msgInput.value.trim();
+  if (!text) return;
+
+  // show person message
+  appendPersonMessage(text);
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  // show stage tracker
+  addStageTracker();
+  isSending = true;
+
+  try {
+    // advance through stages with delays to feel thoughtful
+    await delay(600); advanceStage(1);
+    await delay(400); advanceStage(2);
+
+    const body = { name: currentName, message: text };
+    if (conversationId) body.conversation_id = conversationId;
+
+    const res = await fetch(`${ORCHESTRATOR}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    removeStageTracker();
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      appendAgentMessage(err.detail || 'Something went wrong. Please try again.', []);
+      isSending = false;
+      sendBtn.disabled = msgInput.value.trim().length === 0;
+      return;
+    }
+
+    const data = await res.json();
+    conversationId = data.conversation_id;
+
+    // show the response
+    appendAgentMessage(data.response, data.plan_used);
+
+    isSending = false;
+    sendBtn.disabled = msgInput.value.trim().length === 0;
+    msgInput.focus();
+  } catch (err) {
+    removeStageTracker();
+    appendAgentMessage('Could not reach the server. Check your connection and try again.', []);
+    isSending = false;
+    sendBtn.disabled = msgInput.value.trim().length === 0;
+  }
+});
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

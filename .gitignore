@@ -2,3 +2,6 @@ venv/
 __pycache__/
 *.pyc
 .env
+.venv/
+shared/build/
+shared/ *. egg-info/

@@ -17,7 +17,7 @@ class BillingExecutor(AgentExecutor):
         logger.info("Billing request received")
         try:
             payload = json.loads(raw_input)
-            record_id = payload["record_id"]
+            record_id = payload.get("record_id") or None
             amount = payload["amount"]
             reason = payload["reason"]
             customer_id = payload["customer_id"]

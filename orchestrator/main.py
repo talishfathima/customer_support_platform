@@ -1,10 +1,11 @@
 import os
+import json
 import uuid
 import asyncio
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional
 from contextlib import asynccontextmanager
 
 from orchestrator.agent_registry import discover_agents
@@ -12,15 +13,33 @@ from orchestrator.graph import build_graph
 from shared.conversation.history import save_message, get_history
 from shared.agent_registry.db import prune_stale_agents
 
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+
+CUSTOMERS_PATH = Path(__file__).resolve().parent.parent / "data" / "customers.json"
+
+with open(CUSTOMERS_PATH) as f:
+    CUSTOMER_MAP = json.load(f)
+
+
 app = FastAPI(title="Orchestrator")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 compiled_graph = None
 REDISCOVERY_INTERVAL = 30
 
 
 class ChatRequest(BaseModel):
-    customer_id: str
+    name: str
     message: str
-    conversation_id: Optional[str] = None
+    conversation_id: str | None = None
 
 
 @asynccontextmanager
@@ -58,8 +77,20 @@ def health():
     return {"status": "orchestrator is alive"}
 
 
+@app.get("/lookup")
+def lookup(name: str):
+    customer_id = CUSTOMER_MAP.get(name)
+    if customer_id is None:
+        raise HTTPException(status_code=404, detail=f"Customer '{name}' not found")
+    return {"customer_id": customer_id, "name": name}
+
+
 @app.post("/chat")
 async def chat(request: ChatRequest):
+    customer_id = CUSTOMER_MAP.get(request.name)
+    if customer_id is None:
+        raise HTTPException(status_code=404, detail=f"Customer '{request.name}' not found")
+
     if request.conversation_id:
         try:
             uuid.UUID(request.conversation_id)
@@ -68,14 +99,14 @@ async def chat(request: ChatRequest):
 
     conversation_id = request.conversation_id or str(uuid.uuid4())
 
-    save_message(conversation_id, request.customer_id, "user", request.message)
+    save_message(conversation_id, customer_id, "user", request.message)
 
     history = get_history(conversation_id)
 
     config = {"configurable": {"thread_id": conversation_id}}
     result = await compiled_graph.ainvoke(
         {
-            "customer_id": request.customer_id,
+            "customer_id": customer_id,
             "conversation_id": conversation_id,
             "token": "",
             "raw_message": request.message,
@@ -87,7 +118,7 @@ async def chat(request: ChatRequest):
 
     save_message(
         conversation_id,
-        request.customer_id,
+        customer_id,
         "assistant",
         result["final_response"],
         agent_results=result.get("agent_results"),

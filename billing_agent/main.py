@@ -1,3 +1,7 @@
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
 import uvicorn
 from billing_agent.config import settings
 from billing_agent.server import create_app

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     HEARTBEAT_INTERVAL: int = 30
 
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
+        env_file=Path(__file__).resolve().parent / ".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
         env_prefix="TECH_SUPPORT_",
