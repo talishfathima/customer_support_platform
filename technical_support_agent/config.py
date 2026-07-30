@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     AGENT_VERSION: str = "1.0.0"
     AGENT_DESCRIPTION: str = "Handles technical support diagnosis using RAG over enterprise troubleshooting documentation."
 
-    HOST: str = "0.0.0.0"
+    HOST: str = "0.0.0.0" #excepts incoming connection on every interface
     AGENT_PORT: int = 8103
 
     HEARTBEAT_INTERVAL: int = 30

@@ -1,4 +1,4 @@
-from shared.agent_registry.db import get_active_agents, prune_stale_agents
+from shared.agent_registry.db import get_active_agents
 
 AGENT_REGISTRY = {}
 

@@ -1,8 +1,7 @@
 import os
-import json
 from groq import Groq
 from dotenv import load_dotenv
-from orchestrator.agent_registry import get_registry_summary, AGENT_REGISTRY
+from orchestrator.agent_registry import AGENT_REGISTRY
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -33,7 +32,8 @@ async def analyze_and_plan(state: dict) -> dict:
     if history_text:
         history_section = f"\nRecent conversation:\n{history_text}\n"
 
-    prompt = f"""Classify this customer support request into exactly ONE category:
+    prompt = f"""Classify this customer support request into one or more categories.
+Return a comma-separated list (no spaces) from these options:
 - "billing" — payments, refunds, invoices, charges, receipts, subscription costs
 - "technical" — login problems, errors, bugs, crashes, troubleshooting, how-to questions, system issues
 - "profile" — account details, personal information, contact info, preferences, customer data
@@ -41,7 +41,7 @@ async def analyze_and_plan(state: dict) -> dict:
 {history_section}
 Customer message: "{state['raw_message']}"
 
-Respond with ONLY the single category word in lowercase."""
+Respond with ONLY the category word(s) in lowercase, comma-separated (e.g. "billing,technical" or "technical" or "other")."""
 
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
@@ -49,13 +49,17 @@ Respond with ONLY the single category word in lowercase."""
         temperature=0,
     )
 
-    category = response.choices[0].message.content.strip().lower()
+    raw = response.choices[0].message.content.strip().lower()
+    categories = [c.strip() for c in raw.replace(" ", "").split(",") if c.strip()]
 
-    if category not in CATEGORY_TO_AGENT:
-        return {"plan": [""], "category": category}
+    if "other" in categories:
+        return {"plan": [""], "category": "other"}
 
-    required_agent = CATEGORY_TO_AGENT[category]
-    if required_agent in AGENT_REGISTRY:
-        return {"plan": [required_agent], "category": category}
-    else:
-        return {"plan": [], "category": category}
+    plan = []
+    for cat in categories:
+        agent = CATEGORY_TO_AGENT.get(cat)
+        if agent and agent in AGENT_REGISTRY:
+            plan.append(agent)
+
+    category = ",".join(categories) if plan else "unknown"
+    return {"plan": plan, "category": category}
